@@ -142,6 +142,20 @@ jobs:
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/xnu-work
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/fakeroot
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/build/xnu
+      - name: Seed locked FreeBSD source
+        working-directory: UniXNU
+        run: |
+          lock=../device/drivers/Ath12kWifi/tools/source-lock.json
+          url=$(python3 -c "import json;print(json.load(open('$lock'))['freebsd']['url'])")
+          ref=$(python3 -c "import json;print(json.load(open('$lock'))['freebsd']['ref'])")
+          commit=$(python3 -c "import json;print(json.load(open('$lock'))['freebsd']['commit'])")
+          dir=../device/drivers/Ath12kWifi/deps/freebsd
+          echo "locked: $ref @ $commit"
+          git clone --depth 1 --branch "$ref" --filter=blob:none --sparse "$url" "$dir"
+          git -C "$dir" fetch --depth 1 origin "$commit"
+          git -C "$dir" checkout -q --detach "$commit"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$commit"
+          echo "seeded freebsd at $(git -C "$dir" rev-parse HEAD)"
       - name: Prepare installation
         working-directory: UniXNU
         run: |
