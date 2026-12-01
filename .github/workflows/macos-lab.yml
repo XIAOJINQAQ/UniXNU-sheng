@@ -151,6 +151,15 @@ jobs:
           commit=$(python3 -c "import json;print(json.load(open('$lock'))['freebsd']['commit'])")
           dir=../device/drivers/Ath12kWifi/deps/freebsd
           echo "locked: $ref @ $commit"
+          if [ -d "$dir/.git" ]; then
+            have=$(git -C "$dir" rev-parse HEAD 2>/dev/null || echo none)
+            if [ "$have" = "$commit" ]; then
+              echo "already seeded at $commit (cache hit)"
+              exit 0
+            fi
+            echo "cache holds $have; reseeding"
+            rm -rf "$dir"
+          fi
           git clone --depth 1 --branch "$ref" --filter=blob:none --sparse "$url" "$dir"
           git -C "$dir" fetch --depth 1 origin "$commit"
           git -C "$dir" checkout -q --detach "$commit"
