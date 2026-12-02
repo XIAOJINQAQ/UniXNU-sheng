@@ -48,7 +48,7 @@ jobs:
           submodules: recursive
       - uses: actions/checkout@v4
         with:
-          repository: UniXNU/uefi-sheng
+          repository: XIAOJINQAQ/uefi-sheng
           path: uefi-sheng
           submodules: recursive
       - name: tools
