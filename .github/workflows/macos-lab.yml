@@ -83,6 +83,10 @@ jobs:
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/runtime/data.dbr
             device/drivers/Ath12kWifi/deps
             device/.cache/firmware
+      - name: Drop the cached Data seed
+        run: |
+          rm -f UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/runtime/data.dbr
+          echo "Data seed dropped; Prepare installation regenerates it with the configured data_gib"
       - name: Refresh pinned translator checkout
         run: |
           python3 - <<'PYTHON'
