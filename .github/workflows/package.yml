@@ -122,6 +122,37 @@ jobs:
           if not path.is_file() and os.environ['INIT_DATA'] != 'true':
               raise SystemExit('No saved seed. Supply the ORIGINAL seed for an existing installation, or select init_data for a FIRST installation')
           PY
+      - name: seed locked component sources
+        working-directory: device/drivers/Ath12kWifi
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+
+          root = Path('.')
+          lock = json.loads((root / 'tools/source-lock.json').read_text())
+          for name in ('linux', 'freebsd'):
+              spec = lock[name]
+              target = root / 'deps' / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              if not (target / '.git').exists():
+                  # --sparse initialises sparse-checkout, --no-checkout leaves the
+                  # work tree empty so the locked commit can be selected first.
+                  subprocess.run(['git', 'clone', '--filter=blob:none', '--sparse',
+                                  '--no-checkout', spec['url'], str(target)], check=True)
+              head = subprocess.run(['git', '-C', str(target), 'rev-parse', 'HEAD'],
+                                    capture_output=True, text=True).stdout.strip()
+              if head == spec['commit']:
+                  print(f'{name}: already at {spec["commit"][:12]}')
+                  continue
+              got = subprocess.run(['git', '-C', str(target), 'fetch', '--depth', '1', 'origin',
+                                    spec['commit']], capture_output=True, text=True)
+              if got.returncode != 0:
+                  subprocess.run(['git', '-C', str(target), 'fetch', 'origin'], check=True)
+              subprocess.run(['git', '-C', str(target), 'checkout', '--detach',
+                              spec['commit']], check=True)
+              print(f'{name}: checked out {spec["commit"][:12]}')
+          PY
       - name: fetch component sources
         working-directory: device
         run: python3 drivers/Ath12kWifi/tools/fetch-sources.py
