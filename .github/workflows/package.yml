@@ -138,6 +138,38 @@ jobs:
             args+=(--init-data)
           fi
           scripts/package.sh "${args[@]}"
+      - name: build userdata root image
+        if: inputs.os == '27'
+        working-directory: UniXNU
+        run: |
+          python3 - <<'PY'
+          import subprocess, sys
+          sys.path.insert(0, 'scripts')
+          from unixnu.cli import parser
+          from unixnu.config import Context
+          ctx = Context(parser().parse_args(['build', 'userdata', '-D', '../device', '--os', '27']))
+          objects = []
+          for window in ctx.board['userdata']['windows']:
+              name = window['name']
+              objects += ['--object', f'{name}.vroot={ctx.tree}/build/verified-root-{name}/hashes.bin']
+          subprocess.run(['./unixnu', 'build', 'userdata', '--os', '27', *objects], check=True)
+          PY
+      - name: stage root storage
+        if: inputs.os == '27'
+        run: |
+          target=$(ls -d UniXNU/out/sheng/ipados-*/sheng_ipados*/userdata)
+          cp "$target/userdata-root.json" userdata-root.json
+          zstd -T0 -3 --sparse "$target/userdata-root.img" -o userdata-root.img.zst
+          ls -l userdata-root.json userdata-root.img.zst
+      - uses: actions/upload-artifact@v4
+        if: inputs.os == '27'
+        with:
+          name: root-storage-${{ inputs.os }}
+          retention-days: 1
+          compression-level: 0
+          path: |
+            userdata-root.img.zst
+            userdata-root.json
       - uses: actions/cache/save@v4
         if: always() && inputs.os == '27' && steps.data-cache.outputs.cache-hit != 'true' && hashFiles('UniXNU/out/sheng/ipados-27.0.1-24A446/sheng_ipados27/runtime/data.dbr') != ''
         with:
