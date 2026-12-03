@@ -93,7 +93,9 @@ CI_ENABLE_METAL_GPU = "0"
 
 ["payload"."adt"]
 "chip_id" = "8142"
-"owned_memory_size" = "0x130000000"
+# 6 GiB: the XNU 4 KiB bootstrap pool holds 16 pages, which covers 6 GiB and
+# exhausts at 7.75 GiB (UniXNU#249 raises it to 22 pages for 9 GiB).
+"owned_memory_size" = "0x180000000"
 "packed_data_ramdisk" = true
 "persistent_data" = true
 "unique_chip_id" = "required"
